@@ -13,13 +13,18 @@
     "preview": "vite preview",
     "api:dev": "node --watch api/src/server.js",
     "api:start": "node api/src/server.js",
-    "test": "node --test api/tests/*.test.js src/*.test.js"
+    "test": "node --test api/tests/*.test.js src/*.test.js",
+    "android:add": "npx cap add android",
+    "android:sync": "npm run build && npx cap sync android",
+    "android:open": "npx cap open android"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@capacitor/android": "^7.4.4",
+    "@capacitor/core": "^7.4.4",
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
@@ -36,6 +41,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
     "@vitejs/plugin-react": "^4.7.0",
     "nodemon": "^3.1.9",
     "vite": "^6.4.6"

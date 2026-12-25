@@ -1,0 +1,9 @@
+{
+  "appId": "com.anilkumar.smartspend",
+  "appName": "SmartSpend",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
