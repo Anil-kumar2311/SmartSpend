@@ -38,6 +38,7 @@ if (process.env.NODE_ENV !== 'production') {
 
 app.disable('x-powered-by');
 app.use(helmet());
+app.set('trust proxy', 1);
 const corsMiddleware = cors({
   credentials: true,
   origin(origin, callback) {
@@ -51,8 +52,15 @@ app.use((request, response, next) => {
   const origin = request.get('origin');
   if (!origin) return next();
 
-  const requestOrigin = `${request.protocol}://${request.get('host')}`;
-  if (origin !== requestOrigin) return corsMiddleware(request, response, next);
+  let originHost;
+  try {
+    originHost = new URL(origin).host;
+  } catch {
+    return corsMiddleware(request, response, next);
+  }
+  const forwardedHost = request.get('x-forwarded-host');
+  const requestHost = (forwardedHost || request.get('host') || '').split(',')[0].trim();
+  if (originHost !== requestHost) return corsMiddleware(request, response, next);
 
   response.set('Access-Control-Allow-Origin', origin);
   response.set('Access-Control-Allow-Credentials', 'true');

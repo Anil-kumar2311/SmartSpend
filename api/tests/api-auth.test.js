@@ -62,6 +62,23 @@ test('built frontend routes are served without swallowing unknown API routes', a
   assert.equal(unknownApi.status, 404);
 });
 
+test('same-host HTTPS requests are allowed behind a reverse proxy', async (context) => {
+  const server = app.listen(0);
+  context.after(() => new Promise((resolve) => server.close(resolve)));
+  await new Promise((resolve) => server.once('listening', resolve));
+  const address = server.address();
+
+  const response = await fetch(`http://127.0.0.1:${address.port}/api/health`, {
+    headers: {
+      Origin: 'https://smartspend.example',
+      Host: 'smartspend.example',
+      'X-Forwarded-Host': 'smartspend.example',
+    },
+  });
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get('access-control-allow-origin'), 'https://smartspend.example');
+});
+
 test('password limits match bcrypt input capacity', () => {
   assert.equal(authPasswordSchema.safeParse('a'.repeat(72)).success, true);
   assert.equal(authPasswordSchema.safeParse('a'.repeat(73)).success, false);
