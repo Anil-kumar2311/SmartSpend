@@ -38,7 +38,7 @@ if (process.env.NODE_ENV !== 'production') {
 
 app.disable('x-powered-by');
 app.use(helmet());
-app.use(cors({
+const corsMiddleware = cors({
   credentials: true,
   origin(origin, callback) {
     if (!origin || allowedOrigins.has(origin)) return callback(null, true);
@@ -46,7 +46,24 @@ app.use(cors({
     error.status = 403;
     return callback(error);
   },
-}));
+});
+app.use((request, response, next) => {
+  const origin = request.get('origin');
+  if (!origin) return next();
+
+  const requestOrigin = `${request.protocol}://${request.get('host')}`;
+  if (origin !== requestOrigin) return corsMiddleware(request, response, next);
+
+  response.set('Access-Control-Allow-Origin', origin);
+  response.set('Access-Control-Allow-Credentials', 'true');
+  response.set('Vary', 'Origin');
+  if (request.method === 'OPTIONS') {
+    response.set('Access-Control-Allow-Methods', 'GET,HEAD,PUT,PATCH,POST,DELETE');
+    response.set('Access-Control-Allow-Headers', request.get('access-control-request-headers') || 'Content-Type,Authorization');
+    return response.sendStatus(204);
+  }
+  return next();
+});
 app.use('/api', (request, response, next) => {
   response.set('Cache-Control', 'no-store');
   next();
@@ -73,6 +90,12 @@ const frontendBuildPath = resolve(dirname(fileURLToPath(import.meta.url)), '../.
 const frontendIndexPath = resolve(frontendBuildPath, 'index.html');
 if (existsSync(frontendIndexPath)) {
   app.use(express.static(frontendBuildPath));
+  app.use((request, response, next) => {
+    if (request.path.startsWith('/assets/')) {
+      return response.status(404).type('text/plain').send('Asset not found.');
+    }
+    return next();
+  });
   app.get('*', (request, response, next) => {
     if (request.path === '/api' || request.path.startsWith('/api/')) return next();
     return response.sendFile(frontendIndexPath);
